@@ -64,9 +64,11 @@ python orchestrator.py --dry-run     # scrape + score, no email — takes a whil
 python send_morning_email.py --dry-run   # preview the email
 ```
 
-**5. Turn on the schedule.** Open the **Actions** tab and enable workflows.
-That's it — the pipeline now runs every weekday at 07:00 UTC. Run it on
-demand any time via **Actions → Daily Job Search → Run workflow**.
+**5. Turn on the schedule.** The schedule ships paused. Open the **Actions**
+tab, enable workflows, and test with **Daily Job Search → Run workflow**
+(tick `dry_run` to scrape and score without sending email). Then uncomment
+the two `schedule` lines in `.github/workflows/job-search.yml` to run every
+weekday at 07:00 UTC.
 
 ## Changing the schedule
 

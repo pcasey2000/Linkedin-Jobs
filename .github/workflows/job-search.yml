@@ -12,12 +12,17 @@ name: Daily Job Search
 # (Settings → Secrets and variables → Actions → Variables). If unset, it
 # defaults to "me" — i.e. users/me/config.yaml.
 
-
-trigger: none
-# on:
-#   schedule:
-#     - cron: '0 7 * * 1-5'
-#   workflow_dispatch:  # manual trigger for testing (Actions tab → Run workflow)
+# The schedule is paused: only manual runs (Actions tab → Run workflow).
+# To resume daily runs, uncomment the two schedule lines.
+on:
+  # schedule:
+  #   - cron: '0 7 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Scrape and score only: no email, seen_jobs.json not saved'
+        type: boolean
+        default: false
 
 permissions:
   contents: write   # needed to commit seen_jobs.json back after each run
@@ -46,10 +51,10 @@ jobs:
           echo '${{ secrets.GMAIL_CREDENTIALS_JSON }}' > credentials.json
 
       - name: Run job search pipeline
-        run: python3 orchestrator.py --user "$JOB_USER"
+        run: python3 orchestrator.py --user "$JOB_USER" ${{ inputs.dry_run && '--dry-run' || '' }}
 
       - name: Persist seen_jobs.json
-        if: always()
+        if: ${{ always() && !inputs.dry_run }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
