@@ -1,13 +1,20 @@
 # Job Search Setup Form
 
-Fill in your answers below each question. When you're done, share this file
-with an AI assistant that can edit this repo (e.g. Claude Code) and it will
-generate your personal config file (users/me/config.yaml) automatically.
-Prefer doing it by hand? Skip this form and edit users/me/config.yaml
-directly — every field is documented in users/example/config.yaml.
+Use this if you'd rather answer questions than edit `users/me/config.yaml` by hand.
+It's an alternative way to do Step 3 of the [main setup](README.md#setup).
 
-You don't need a technical background to fill this in. Skip any section that
-doesn't apply to you — leave it blank and Claude will use sensible defaults.
+1. Type your answers next to the `>` marks, and put an `x` in the boxes that
+   apply, like this: `[x]`.
+2. Leave anything blank if it doesn't apply. Only your name, email, job titles
+   and at least one location are needed.
+3. Save the file, open this folder in an AI assistant that can edit files (such
+   as Claude Code), and say:
+
+   > Read onboarding_form.md and create my users/me/config.yaml from it.
+
+4. Check the result, then carry on with Step 4 of the main setup.
+
+Your answers are personal, so don't commit this form to a public repo.
 
 ---
 
@@ -108,7 +115,7 @@ List every location you'd be willing to work in. You can be as specific or
 broad as you like — a city, a country, or a region.
 
 **You don't need to fill in the salary information if you don't want to.**
-Leave those fields blank and the system will use sensible defaults.
+If you leave them blank, jobs won't be filtered by salary.
 
 Here are two examples of how to fill this section in, followed by space for
 your own entries:
@@ -130,27 +137,6 @@ your own entries:
 ---
 
 **Your locations:**
-
-> Location:
-> Currency:
-> Minimum salary (optional):
-> Target salary (optional):
-
----
-
-> Location:
-> Currency:
-> Minimum salary (optional):
-> Target salary (optional):
-
----
-
-> Location:
-> Currency:
-> Minimum salary (optional):
-> Target salary (optional):
-
----
 
 > Location:
 > Currency:
@@ -229,10 +215,10 @@ When a user shares this completed form, do the following:
                   - id: a short snake_case key (e.g. ireland, london, vancouver)
                   - linkedin_loc: the full LinkedIn location string
                   - currency: as the user specified
-                  - min_salary: what they entered, or a sensible default based on
-                    role type and region if left blank
-                  - target_salary: [min_salary, target] where target is what they
-                    entered; if both blank, use [default_min, default_target]
+                  - min_salary: what they entered, or 0 if left blank
+                  - target_salary: [target, target] from what they entered (the
+                    scorer gives full salary points at or above the first
+                    number); if blank, use [min_salary, min_salary]
                   - urban_center: true for specific cities (vs. whole-country entries)
                 If the user needs sponsorship (Section 6), generate a
                 visa_signals block for each relevant region (phrases like
@@ -242,16 +228,18 @@ When a user shares this completed form, do the following:
                 add an urban_centers block listing that country's major cities.
    Section 8  → cvs: []. If a CV file was attached or a path mentioned, add it.
    Section 9  → use as context for excluded_role_terms or other adjustments.
-                Deal-breakers like "no fully in-office roles" → add "fully in office",
-                "on-site only", "on site only" to excluded_role_terms.
+                excluded_role_terms only checks job TITLES. Deal-breakers found in
+                the description, like "no fully in-office roles", go in
+                excluded_description_terms ("fully in office", "on-site only",
+                "on site only"). Companies to avoid go in companies_to_avoid.md,
+                one exact name per line.
 
 4. For fields the user left blank or sections they skipped:
    - role_keywords: generate sensible ones from their job titles and role category
    - tech_keywords: generate from their key skills list
    - role_titles: extract core words from the job titles they listed
    - excluded_role_terms: use the template defaults for their role category
-     (for non-engineering roles, remove civil engineering terms; always keep
-     helpdesk/support desk terms unless it's a support-focused role)
+     (keep helpdesk/support desk terms unless it's a support-focused role)
    - incompatible_languages: [] for non-engineering roles; use standard list
      for DevOps/Cloud/Infrastructure roles
    - Salary defaults: if the user left salary blank, set min_salary: 0

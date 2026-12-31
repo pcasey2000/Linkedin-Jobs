@@ -1,13 +1,11 @@
 # ============================================================
 # Job Search Config — THIS IS YOUR FILE. Edit it.
 # ============================================================
-# Every field is documented in users/example/config.yaml — open the
-# two side by side. Two ways to fill this in:
-#   1. Edit by hand, or
-#   2. Fill in onboarding_form.md and paste it into an AI assistant
-#      (e.g. Claude) with this repo open — it generates this file.
+# The values below are placeholders for a DevOps engineer. Replace
+# them all with your own (README.md, Step 3).
 #
-# The daily workflow runs: python orchestrator.py --user me
+# Every field is explained in users/example/config.yaml.
+# Rather answer questions? Use onboarding_form.md instead.
 # ============================================================
 
 name: "Your Name"

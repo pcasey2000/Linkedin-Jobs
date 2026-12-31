@@ -2,7 +2,7 @@
 # Job Search Config — EXAMPLE (fully commented reference)
 # ============================================================
 # This file documents every available field. Don't edit this one —
-# edit users/me/config.yaml (a copy of this file) with YOUR details.
+# edit users/me/config.yaml (the same fields) with YOUR details.
 #
 # Run with: python orchestrator.py --user example
 #
@@ -148,8 +148,9 @@ priority_tech_terms: []
 secondary_role_titles: []
 
 # ---- Visa / sponsorship -----------------------------------
-# true: jobs mentioning sponsorship (see visa_signals) get a bonus.
-# false: no effect.
+# For your own reference: this setting doesn't affect scoring by itself.
+# To give sponsoring employers a bonus, fill in visa_signals and/or
+# visa_large_mncs below.
 requires_sponsorship: false
 
 # ---- Regions (LinkedIn locations + salary expectations) ----

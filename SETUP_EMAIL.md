@@ -1,78 +1,110 @@
-# Email Setup — Gmail API Configuration
+# Connect Gmail
 
-The daily shortlist is sent through the Gmail API from **your own Gmail
-account**. This is a one-time setup, done on your own computer, and takes
-about 10 minutes. Nothing here costs money.
+This is Step 5 of the [main setup](README.md#setup). It lets the tool send email
+from your Gmail account. It's free, and you only do it once.
 
-The email is sent FROM the Gmail account you authorize below, TO the address
-in your `users/me/config.yaml` (they can be the same account — for a personal
-setup they usually are).
+**Before you start:** finish Steps 1–4 of the README. The test email below uses
+the results of the dry run in Step 4.
 
-## One-Time Setup (OAuth — recommended)
+You'll create two files, then copy them to GitHub:
 
-### 1. Create a Google Cloud project
+| File | What it is |
+|---|---|
+| `credentials.json` | Identifies your app to Google |
+| `token.json` | Your permission for the app to send email |
 
-- Go to [Google Cloud Console](https://console.cloud.google.com) (free)
-- Create a new project (any name, e.g. "job-search")
-- In **APIs & Services → Library**, search for "Gmail API" and click **Enable**
+> **Keep both files secret.** Don't share or commit them. Git already ignores them.
 
-### 2. Create OAuth2 credentials
+Google sometimes renames its menus, so labels may differ slightly from these.
 
-- **APIs & Services → Credentials** → **Create Credentials** → **OAuth client ID**
-- If prompted, configure the consent screen first: choose **External**, fill
-  in only the required fields, and add your own Gmail address as a test user
-- Application type: **Desktop app**
-- Download the JSON file and save it as `credentials.json` in the project root
+## 1. Create a Google Cloud project
 
-### 3. Authorize
+1. Open the [Google Cloud Console](https://console.cloud.google.com) and sign in.
+2. Create a new project with any name, such as `job-search`, and make sure it's selected.
+3. Go to **APIs & Services → Library**, search for **Gmail API** and click **Enable**.
+
+## 2. Set up the consent screen and publish it
+
+1. Go to **APIs & Services → OAuth consent screen** and click **Get started** if you see it.
+2. Enter an app name and your email address, and choose **External** as the audience.
+3. Finish the form, then open **Audience** and click **Publish app**.
+
+> **Don't skip publishing.** While the app is in "Testing", Google expires your
+> permission after 7 days and the daily emails stop. You don't need to submit
+> the app for Google's verification for personal use.
+
+## 3. Download `credentials.json`
+
+1. Go to **APIs & Services → Credentials**.
+2. Click **Create credentials → OAuth client ID**.
+3. Choose **Desktop app** and click **Create**.
+4. Click **Download JSON** straight away, as you may not be able to download it later.
+5. Move the file into the project folder (next to `README.md`) and rename it to
+   exactly `credentials.json`.
+
+## 4. Give permission
+
+In your terminal, in the project folder with `venv` active:
 
 ```bash
 python send_morning_email.py --auth-setup
 ```
 
-A browser window opens — sign in with the Gmail account that should SEND the
-emails and grant permission. A `token.json` is saved next to `credentials.json`.
+A browser window opens. Sign in with the Gmail account that should **send** the emails.
 
-> `credentials.json` and `token.json` are both in `.gitignore`. **Never commit
-> them** — anyone with those files can send email as you.
+Google will probably warn that it hasn't verified the app. That's expected,
+because the app is your own: click **Advanced**, then **Go to (your app name)**, and allow access.
 
-### 4. Test
+You should see `OAuth setup complete`, and a new `token.json` in the folder.
+
+## 5. Send a test email
 
 ```bash
-python send_morning_email.py --user me --dry-run   # preview, no send
-python send_morning_email.py --user me             # actually sends
+python send_morning_email.py
 ```
 
-## Wiring it into GitHub Actions
+This emails the results of your last dry run to the `email` in
+`users/me/config.yaml`. Look for `Email sent successfully`, then check your
+inbox and spam folder.
 
-The scheduled workflow can't open a browser, so it reuses the two files you
-just created, stored as repository **secrets**:
+If it says `No A/B-tier jobs to email today`, nothing scored high enough to
+send. Adjust your config and repeat the dry run.
 
-1. In your repo: **Settings → Secrets and variables → Actions → New repository secret**
-2. Create `GMAIL_CREDENTIALS_JSON` — paste the entire contents of `credentials.json`
-3. Create `GMAIL_TOKEN_JSON` — paste the entire contents of `token.json`
+## 6. Add the two secrets to GitHub
 
-The workflow writes these back to files at the start of every run.
+In your repo on GitHub, go to **Settings → Secrets and variables → Actions**.
+Click **New repository secret** and add each of these:
 
-## Alternative: Service Account (advanced)
+| Name (exactly) | Secret |
+|---|---|
+| `GMAIL_CREDENTIALS_JSON` | Everything inside `credentials.json` |
+| `GMAIL_TOKEN_JSON` | Everything inside `token.json` |
 
-For Google Workspace accounts with domain-wide delegation, a service account
-key saved as `service-account.json` also works (it's tried first). Personal
-Gmail accounts can't use this — stick with OAuth above.
+Open each file in a text editor and copy all of it, including the `{` and `}`.
 
-## Troubleshooting
+**Done.** Go back to [Step 6 of the README](README.md#step-6-upload-your-settings-and-test-on-github).
 
-**"No Gmail credentials found"** — `credentials.json` is missing from the
-project root (or, in CI, the `GMAIL_CREDENTIALS_JSON` secret is missing).
+---
 
-**"OAuth token expired" / token errors in CI** — re-run
-`python send_morning_email.py --auth-setup` locally, then update the
-`GMAIL_TOKEN_JSON` secret with the new `token.json` contents. Tokens for
-OAuth apps left in "Testing" mode expire after 7 days — publishing the app
-(OAuth consent screen → **Publish app**) gives you a long-lived token.
+## If something goes wrong
 
-**"Email sent but not received"** — check the spam folder, and verify the
-`email:` field in `users/me/config.yaml`.
+| What you see | What to do |
+|---|---|
+| `credentials.json not found` | Check the file is in the project folder with exactly that name. Windows may hide a doubled ending such as `credentials.json.json` |
+| `candidates_scored.json not found` | Run `python orchestrator.py --dry-run` first |
+| "Access blocked" in the browser | Publish the app (part 2), or add your Gmail address as a test user under **Audience** |
+| An error saying the Gmail API is disabled or hasn't been used | Enable it (part 1), wait a few minutes and try again |
+| It works on your computer but not on GitHub | Check both secret names, and paste the full contents of each file again |
+| `Token failed`, or emails stopped arriving | Renew your permission (below) |
 
-**"Access blocked" during --auth-setup** — add your Gmail address as a test
-user on the OAuth consent screen, or publish the app.
+**To renew your permission:** check the app is published (part 2), repeat part 4,
+then replace the `GMAIL_TOKEN_JSON` secret with the new contents of `token.json`.
+
+<details>
+<summary><b>Google Workspace: using a service account instead</b></summary>
+
+The code also looks for a `service-account.json` file, and tries it first. The
+GitHub workflow doesn't create this file, so it only applies to runs on your own
+computer. It isn't available for personal Gmail accounts, and sending as a
+Workspace user may need extra code. The steps above are recommended.
+</details>
