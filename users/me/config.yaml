@@ -70,14 +70,14 @@ regions:
   - id: ireland
     linkedin_loc: "Ireland"
     currency: EUR
-    min_salary: 40000
-    target_salary: [45000, 55000]
+    min_salary: 50000
+    target_salary: [50000, 50000]
 
   - id: london
     linkedin_loc: "London, England, United Kingdom"
     currency: GBP
     min_salary: 50000
-    target_salary: [55000, 70000]
+    target_salary: [50000, 50000]
     urban_center: true
 
 # ---- Optional blocks (see users/example/config.yaml) ----
