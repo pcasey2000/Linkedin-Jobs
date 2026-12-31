@@ -6,8 +6,7 @@ preferences, and emails you a ranked shortlist every morning — all running
 free on GitHub Actions.
 
 It works for **any field**, not just tech: every keyword, filter, and salary
-threshold comes from one YAML config file. It has run in production for a
-DevOps engineer and a supply-chain analyst off the same codebase.
+threshold comes from one YAML config file.
 
 ```
 LinkedIn (guest API, last 24h, your keywords × your regions)
@@ -128,7 +127,7 @@ feedback loop: see a bad match, add the term that would have filtered it.
 | `deduplicator.py` | 3-layer dedup (URL, ID, fuzzy title+company) |
 | `send_morning_email.py` | Gmail API sender |
 | `user_profile.py` | Loads and validates `users/<name>/config.yaml` |
-| `users/me/seen_jobs.json` | Jobs already seen — committed back by the workflow |
+| `users/me/seen_jobs.json` | Jobs already seen, recorded after the email sends — committed back by the workflow |
 | `companies_to_avoid.md` | One company per line, skipped before scoring |
 | `.github/workflows/job-search.yml` | The schedule |
 

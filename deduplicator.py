@@ -6,7 +6,8 @@ Layers:
   2. Job ID match (SHA256 of title+company+url)
   3. Fuzzy title+company match (difflib ratio > 0.85)
 
-After filtering, appends new job IDs/URLs to seen_jobs.json atomically.
+deduplicate() only reads seen_jobs.json. The orchestrator calls mark_seen()
+once the email step has succeeded, so a failed send never loses jobs.
 """
 
 from __future__ import annotations
@@ -67,11 +68,9 @@ def _save_seen(seen: dict, seen_jobs_file: str) -> None:
         raise
 
 
-def _fingerprint(job: "Job") -> str:
+def _fingerprint(title: str, company: str) -> str:
     """Normalised title+company string for fuzzy matching."""
-    title = job.title.lower().strip()
-    company = job.company.lower().strip()
-    return f"{title}|{company}"
+    return f"{title.lower().strip()}|{company.lower().strip()}"
 
 
 def _length_window(fp_len: int) -> tuple[int, int]:
@@ -110,18 +109,28 @@ def _is_fuzzy_duplicate(fp: str, fps_by_len: dict[int, list[str]], matcher: Sequ
     return False
 
 
+def mark_seen(jobs: "list[Job | dict]", seen_jobs_file: str) -> None:
+    """Record jobs (Job objects or their to_dict() form) in seen_jobs.json."""
+    if not jobs:
+        return
+    seen = _load_seen(seen_jobs_file)
+    for job in jobs:
+        d = job if isinstance(job, dict) else job.to_dict()
+        seen["urls"].add(d["url"])
+        seen["ids"].add(d["id"])
+        seen["fingerprints"].add(_fingerprint(d["title"], d["company"]))
+    _save_seen(seen, seen_jobs_file)
+    print(f"[Dedup] Marked {len(jobs)} jobs as seen")
+
+
 def deduplicate(jobs: "list[Job]", seen_jobs_file: str) -> "list[Job]":
     """
     Filter out jobs already in the given seen_jobs.json.
-    Updates the file with newly accepted jobs.
-    Returns the list of new (unseen) jobs.
+    Returns the list of new (unseen) jobs. Does not modify the file; call
+    mark_seen() once the jobs have been handled.
     """
-    path = seen_jobs_file
-    seen = _load_seen(path)
+    seen = _load_seen(seen_jobs_file)
     new_jobs: list = []
-    new_urls: list[str] = []
-    new_ids: list[str] = []
-    new_fps: list[str] = []
 
     # Build working sets to also catch duplicates within the current batch
     batch_urls: set[str] = set()
@@ -146,7 +155,7 @@ def deduplicate(jobs: "list[Job]", seen_jobs_file: str) -> "list[Job]":
             continue
 
         # Layer 3: Fuzzy title+company
-        fp = _fingerprint(job)
+        fp = _fingerprint(job.title, job.company)
         if _is_fuzzy_duplicate(fp, fps_by_len, matcher):
             continue
 
@@ -155,16 +164,6 @@ def deduplicate(jobs: "list[Job]", seen_jobs_file: str) -> "list[Job]":
         batch_urls.add(job.url)
         batch_ids.add(job.id)
         fps_by_len.setdefault(len(fp), []).append(fp)
-        new_urls.append(job.url)
-        new_ids.append(job.id)
-        new_fps.append(fp)
-
-    # Persist
-    if new_jobs:
-        seen["urls"].update(new_urls)
-        seen["ids"].update(new_ids)
-        seen["fingerprints"].update(new_fps)
-        _save_seen(seen, path)
 
     print(f"[Dedup] {len(jobs)} total → {len(new_jobs)} new (filtered {len(jobs) - len(new_jobs)} duplicates)")
     return new_jobs

@@ -7,6 +7,7 @@ Workflow:
   3. Filter non-English postings, cap jobs per region
   4. Score every job against the user's profile → candidates_scored.json
   5. Email the shortlist via send_morning_email.py (Gmail API)
+  6. Record the jobs in seen_jobs.json, only if the email step succeeded
 
 Usage:
   python orchestrator.py                     # full run for users/me/config.yaml
@@ -26,7 +27,7 @@ import sys
 from datetime import datetime
 
 from config import LOGS_DIR, MAX_JOBS_PER_REGION
-from deduplicator import deduplicate
+from deduplicator import deduplicate, mark_seen
 
 
 # ---------------------------------------------------------------------------
@@ -165,6 +166,10 @@ def main():
 
         new_jobs = deduplicate(all_jobs, seen_jobs_file=profile.seen_jobs_file)
 
+        # Everything new this run, including jobs the filters below drop.
+        # Saved to seen_jobs.json only after the email step succeeds.
+        to_mark = new_jobs
+
         before_lang = len(new_jobs)
         new_jobs = [j for j in new_jobs if _is_english(j)]
         print(f"[Orchestrator] Language filter: {before_lang} → {len(new_jobs)}")
@@ -174,6 +179,8 @@ def main():
 
         if not new_jobs:
             print("[Orchestrator] No new jobs today. Exiting.")
+            if not args.dry_run:  # nothing to email, so nothing can be lost
+                mark_seen(to_mark, profile.seen_jobs_file)
             return
 
         with open(new_file, "w", encoding="utf-8") as f:
@@ -184,6 +191,7 @@ def main():
             sys.exit(1)
         with open(new_file, encoding="utf-8") as f:
             new_jobs = json.load(f)
+        to_mark = new_jobs
         print(f"[Orchestrator] --skip-scrape: loaded {len(new_jobs)} jobs")
 
     # Score
@@ -218,8 +226,9 @@ def main():
             cwd=os.path.dirname(os.path.abspath(__file__)),
         )
         if result.returncode != 0:
-            print("[Orchestrator] Email send failed.", file=sys.stderr)
+            print("[Orchestrator] Email send failed. Jobs not marked as seen.", file=sys.stderr)
             sys.exit(1)
+        mark_seen(to_mark, profile.seen_jobs_file)
 
     elapsed = (datetime.now() - start).seconds
     print(f"\n[Orchestrator] Run complete in {elapsed}s")
